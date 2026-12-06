@@ -30,10 +30,11 @@ class Splash {
 
     async startAnimation() {
         let splashes = [
-            { "message": "Vérification des moteurs...", "author": "Conquête Spatiale" },
-            { "message": "Plein de carburant en cours...", "author": "Conquête Spatiale" },
-            { "message": "Première équipe sur la Lune ?", "author": "Conquête Spatiale" },
-            { "message": "Houston, on a un launcher.", "author": "Conquête Spatiale" }
+            { "message": "Préparation de l'event...", "author": "ZzzAmeliiie" },
+            { "message": "Vérification des moteurs...", "author": "ZzzAmeliiie" },
+            { "message": "Houston, on a un launcher.", "author": "ZzzAmeliiie" },
+            { "message": "Tondeuses en préchauffe...", "author": "ZzzAmeliiie" },
+            { "message": "Le chat est prêt à semer le chaos.", "author": "ZzzAmeliiie" }
         ];
         let splash = splashes[Math.floor(Math.random() * splashes.length)];
         this.splashMessage.textContent = splash.message;

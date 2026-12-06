@@ -1,8 +1,8 @@
 {
     "name": "conquete-spatiale-launcher",
     "preductname": "Conquete Spatiale",
-    "version": "1.0.2",
-    "description": "Launcher de l’event Minecraft Conquête Spatiale (basé sur Selvania Launcher de Luuxis)",
+    "version": "1.1.0",
+    "description": "Launcher des events Minecraft ZzzAmeliiie (basé sur Selvania Launcher de Luuxis)",
     "main": "src/app.js",
     "author": {
         "name": "Conquête Spatiale (d’après Luuxis)",
