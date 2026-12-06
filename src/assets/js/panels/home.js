@@ -2,7 +2,7 @@
  * @author Luuxis
  * Luuxis License v1.0 (voir fichier LICENSE pour les détails en FR/EN)
  */
-import { config, database, logger, changePanel, appdata, setStatus, pkg, popup } from '../utils.js'
+import { config, database, logger, changePanel, appdata, setStatus, setEventBackground, pkg, popup } from '../utils.js'
 
 const { Launch, Status } = require('minecraft-java-core')
 const { shell, ipcRenderer } = require('electron')
@@ -12,84 +12,68 @@ class Home {
     async init(config) {
         this.config = config;
         this.db = new database();
-        this.news()
         this.socialLick()
         this.instancesSelect()
         document.querySelector('.settings-btn').addEventListener('click', e => changePanel('settings'))
     }
 
-    async news() {
-        let newsElement = document.querySelector('.news-list');
-        let news = await config.getNews(this.config).then(res => res).catch(err => false);
-        if (news) {
-            if (!news.length) {
-                let blockNews = document.createElement('div');
-                const date = this.getdate(new Date())
-                blockNews.classList.add('news-block');
-                blockNews.innerHTML = `
-                    <div class="news-header">
-                        <img class="server-status-icon" src="assets/images/icon/icon.png">
-                        <div class="header-text">
-                            <div class="title">Aucun news n'ai actuellement disponible.</div>
-                        </div>
-                        <div class="date">
-                            <div class="day">${date.day}</div>
-                            <div class="month">${date.month}</div>
-                        </div>
-                    </div>
-                    <div class="news-content">
-                        <div class="bbWrapper">
-                            <p>Vous pourrez suivre ici toutes les news relative au serveur.</p>
-                        </div>
-                    </div>`
-                newsElement.appendChild(blockNews);
-            } else {
-                for (let News of news) {
-                    let date = this.getdate(News.publish_date)
-                    let blockNews = document.createElement('div');
-                    blockNews.classList.add('news-block');
-                    blockNews.innerHTML = `
-                        <div class="news-header">
-                            <img class="server-status-icon" src="assets/images/icon/icon.png">
-                            <div class="header-text">
-                                <div class="title">${News.title}</div>
-                            </div>
-                            <div class="date">
-                                <div class="day">${date.day}</div>
-                                <div class="month">${date.month}</div>
-                            </div>
-                        </div>
-                        <div class="news-content">
-                            <div class="bbWrapper">
-                                <p>${News.content.replace(/\n/g, '</br>')}</p>
-                                <p class="news-author">Auteur - <span>${News.author}</span></p>
-                            </div>
-                        </div>`
-                    newsElement.appendChild(blockNews);
-                }
-            }
-        } else {
-            let blockNews = document.createElement('div');
-            const date = this.getdate(new Date())
-            blockNews.classList.add('news-block');
-            blockNews.innerHTML = `
-                <div class="news-header">
-                        <img class="server-status-icon" src="assets/images/icon/icon.png">
-                        <div class="header-text">
-                            <div class="title">Error.</div>
-                        </div>
-                        <div class="date">
-                            <div class="day">${date.day}</div>
-                            <div class="month">${date.month}</div>
-                        </div>
-                    </div>
-                    <div class="news-content">
-                        <div class="bbWrapper">
-                            <p>Impossible de contacter le serveur des news.</br>Merci de vérifier votre configuration.</p>
-                        </div>
-                    </div>`
-            newsElement.appendChild(blockNews);
+    /** Récupère les actus une seule fois ; l'affichage dépend ensuite de l'event choisi. */
+    loadNews() {
+        if (!this.newsPromise) this.newsPromise = config.getNews(this.config).then(res => res).catch(() => false)
+        return this.newsPromise
+    }
+
+    /**
+     * Affiche les actus de l'event : celles qui ont « evenement » (texte ou liste) égal à son nom,
+     * plus celles sans « evenement », communes à tous les events.
+     */
+    async renderNews(eventName) {
+        let token = this.newsToken = (this.newsToken ?? 0) + 1
+        let news = await this.loadNews()
+        if (token !== this.newsToken) return
+        let newsElement = document.querySelector('.news-list')
+        newsElement.innerHTML = ''
+
+        if (!news) {
+            newsElement.appendChild(this.newsBlock('Error.', new Date(),
+                'Impossible de contacter le serveur des news.</br>Merci de vérifier votre configuration.'))
+            return
         }
+        let shown = news.filter(n => newsForEvent(n, eventName))
+        if (!shown.length) {
+            newsElement.appendChild(this.newsBlock("Aucune actu pour l'instant.", new Date(),
+                'Vous pourrez suivre ici toutes les actus de cet event.'))
+            return
+        }
+        for (let n of shown) {
+            newsElement.appendChild(this.newsBlock(n.title, n.publish_date,
+                (n.content ?? '').replace(/\n/g, '</br>'), n.author))
+        }
+    }
+
+    newsBlock(title, publishDate, content, author) {
+        let date = this.getdate(publishDate)
+        let blockNews = document.createElement('div')
+        blockNews.classList.add('news-block')
+        blockNews.innerHTML = `
+            <div class="news-header">
+                <img class="server-status-icon">
+                <div class="header-text">
+                    <div class="title">${title}</div>
+                </div>
+                <div class="date">
+                    <div class="day">${date.day}</div>
+                    <div class="month">${date.month}</div>
+                </div>
+            </div>
+            <div class="news-content">
+                <div class="bbWrapper">
+                    <p>${content}</p>
+                    ${author ? `<p class="news-author">Auteur - <span>${author}</span></p>` : ''}
+                </div>
+            </div>`
+        setIcon(blockNews.querySelector('.server-status-icon'), this.eventIcon)
+        return blockNews
     }
 
     socialLick() {
@@ -122,6 +106,7 @@ class Home {
             document.querySelector('.instance-select').style.display = 'none'
             document.querySelector('.play-event-name').textContent = 'Aucun event disponible'
             await setStatus(null)
+            this.renderNews(null)
             return
         }
         if (events.length === 1) {
@@ -177,6 +162,10 @@ class Home {
         let color = safeColor(ev.couleur)
         if (color) document.body.style.setProperty('--element-color', color)
         else document.body.style.removeProperty('--element-color')
+        this.eventIcon = httpUrl(ev.icone)
+        document.querySelectorAll('.server-status-icon').forEach(img => setIcon(img, this.eventIcon))
+        setEventBackground(ev.fond)
+        this.renderNews(ev.name)
         await setStatus(ev.status ? { ...ev.status, nameServer: eventTitle(ev) } : null)
     }
 
@@ -190,7 +179,8 @@ class Home {
 
         let banner = document.createElement('div')
         banner.className = 'event-banner'
-        if (ev.image && /^https?:\/\//.test(ev.image)) banner.style.backgroundImage = `url("${encodeURI(ev.image)}")`
+        let bannerImage = httpUrl(ev.image) ?? httpUrl(ev.fond)
+        if (bannerImage) banner.style.backgroundImage = `url("${encodeURI(bannerImage)}")`
         if (isCurrent) banner.appendChild(badge('En ce moment', 'event-badge-now'))
         if (isSelected) banner.appendChild(badge('Sélectionné', 'event-badge-selected'))
         card.appendChild(banner)
@@ -399,6 +389,26 @@ function visibleEvents(instances, playerName) {
         .filter(i => i && i.name && i.visible !== false)
         .filter(i => !i.whitelistActive || (i.whitelist ?? []).includes(playerName))
         .sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0))
+}
+
+const DEFAULT_ICON = 'assets/images/icon/icon.png'
+
+/** Une actu sans « evenement » est commune ; sinon elle vise un event ou une liste d'events. */
+function newsForEvent(n, eventName) {
+    let target = n?.evenement
+    if (target == null || target === '') return true
+    if (!eventName) return false
+    return Array.isArray(target) ? target.includes(eventName) : target === eventName
+}
+
+function httpUrl(u) {
+    return typeof u === 'string' && /^https?:\/\//.test(u.trim()) ? u.trim() : null
+}
+
+/** Icône de l'event, ou celle du launcher si elle manque ou ne se charge pas. */
+function setIcon(img, url) {
+    img.onerror = () => { img.onerror = null; img.src = DEFAULT_ICON }
+    img.src = url ?? DEFAULT_ICON
 }
 
 function eventTitle(ev) {

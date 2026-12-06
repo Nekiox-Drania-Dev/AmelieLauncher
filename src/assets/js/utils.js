@@ -15,6 +15,27 @@ import popup from './utils/popup.js';
 import { skin2D } from './utils/skin.js';
 import slider from './utils/slider.js';
 
+/** Fond propre à l'event choisi (URL https), ou null pour les fonds intégrés au launcher. */
+let eventBackground = null
+
+/** Change le fond pour l'event choisi. L'image est chargée d'abord : si elle est introuvable, on garde le fond intégré. */
+async function setEventBackground(url) {
+    let valid = typeof url === 'string' && /^https?:\/\//.test(url.trim()) ? url.trim() : null
+    if (valid && !(await imageLoads(valid))) valid = null
+    if (valid === eventBackground) return
+    eventBackground = valid
+    await setBackground()
+}
+
+function imageLoads(url) {
+    return new Promise(resolve => {
+        let img = new Image()
+        img.onload = () => resolve(true)
+        img.onerror = () => resolve(false)
+        img.src = url
+    })
+}
+
 async function setBackground(theme) {
     if (typeof theme == 'undefined') {
         let databaseLauncher = new database();
@@ -25,7 +46,9 @@ async function setBackground(theme) {
     let background
     let body = document.body;
     body.className = theme ? 'dark global' : 'light global';
-    if (fs.existsSync(`${__dirname}/assets/images/background/easterEgg`) && Math.random() < 0.005) {
+    if (eventBackground) {
+        background = `linear-gradient(#00000040, #00000040), url("${encodeURI(eventBackground)}")`;
+    } else if (fs.existsSync(`${__dirname}/assets/images/background/easterEgg`) && Math.random() < 0.005) {
         let backgrounds = fs.readdirSync(`${__dirname}/assets/images/background/easterEgg`);
         let Background = backgrounds[Math.floor(Math.random() * backgrounds.length)];
         background = `url(./assets/images/background/easterEgg/${Background})`;
@@ -122,6 +145,7 @@ export {
     logger as logger,
     popup as popup,
     setBackground as setBackground,
+    setEventBackground as setEventBackground,
     skin2D as skin2D,
     addAccount as addAccount,
     accountSelect as accountSelect,

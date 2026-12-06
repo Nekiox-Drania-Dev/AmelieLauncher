@@ -29,7 +29,7 @@ et choisir celui du moment côté serveur, sans republier le launcher.
 les joueurs peuvent ensuite choisir un autre event dans la liste (flèche à droite de **Jouer**).
 Sans `evenement_actuel`, le launcher garde le dernier event choisi par le joueur, ou prend le premier de la liste.
 
-**Champs facultatifs d'une instance**, pour la carte de l'event dans la liste :
+**Champs facultatifs d'une instance**, pour la carte de l'event et l'ambiance du launcher :
 
 | Champ | Exemple | Rôle |
 | --- | --- | --- |
@@ -37,9 +37,27 @@ Sans `evenement_actuel`, le launcher garde le dernier event choisi par le joueur
 | `description` | `"Courses de tracteurs tondeuses, le chat Twitch s'en mêle."` | Texte de la carte (3 lignes max.) |
 | `image` | `"https://…/banniere.png"` | Bannière de la carte (https), sinon un dégradé de la couleur |
 | `couleur` | `"#F2C200"` | Couleur d'accent de l'event (carte, bouton Jouer) |
+| `fond` | `"https://…/tracteur-fond.png"` | Fond d'écran du launcher quand l'event est choisi (https), sinon le fond intégré |
+| `icone` | `"https://…/tracteur-icone.png"` | Icône du statut serveur et des actus (https, carrée), sinon celle du launcher |
 | `date` | `"2026-12-20"` ou `"Samedi 21 h"` | Date affichée (une date ISO est écrite en toutes lettres) |
 | `visible` | `false` | Event préparé mais caché dans le launcher |
 | `ordre` | `1` | Ordre dans la liste (croissant) |
+
+Une image introuvable est ignorée : le launcher garde alors son fond ou son icône intégrés.
+
+**Actus par event** : dans `articles/`, une actu peut viser un event avec `"evenement": "tracteur-race"`,
+ou plusieurs avec `"evenement": ["tracteur-race", "conquete-spatiale"]`. Elle ne s'affiche alors que
+quand l'un de ces events est choisi. Une actu sans `evenement` s'affiche pour tous les events.
+
+```json
+{
+    "title": "Bienvenue sur TracteurRace !",
+    "content": "Tonds l'herbe pour remplir ton turbo.",
+    "author": "L'équipe de l'event",
+    "publish_date": "2026-12-06T12:00:00.000Z",
+    "evenement": "tracteur-race"
+}
+```
 
 La liste blanche (`whitelistActive`, `whitelist`) masque toujours un event aux joueurs qui n'y sont pas.
 
@@ -51,6 +69,8 @@ Exemple d'une deuxième instance à côté de `conquete-spatiale` :
     "titre": "TracteurRace",
     "description": "Courses de tracteurs tondeuses en direct : tonds l'herbe pour le turbo, le chat Twitch te piège.",
     "couleur": "#F2C200",
+    "fond": "https://zzzameliiie.drania.fr/space/images/tracteur-fond.png",
+    "icone": "https://zzzameliiie.drania.fr/space/images/tracteur-icone.png",
     "date": "2026-12-20",
     "ordre": 1,
     "url": "https://zzzameliiie.drania.fr/space/instances/?instance=tracteur-race",
