@@ -15,41 +15,45 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
-      - name: Get version
-        run: echo "version=$(jq -r .version package.json)" >> $GITHUB_ENV
-      
+      # Release créée avec la CLI GitHub (l'action create-release n'est plus maintenue).
+      # Relancer le workflow sur une version déjà publiée ne fait que reconstruire les installeurs.
       - name: Create Release
-        id: create_release
-        uses: actions/create-release@v1
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: ${{ env.version }}
-          release_name: release ${{ env.version }}
-          draft: false
-          prerelease: ${{ contains(env.version, 'beta') || contains(env.version, 'alpha') }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(jq -r .version package.json)
+          if gh release view "$version" > /dev/null 2>&1; then
+            echo "La release $version existe déjà."
+            exit 0
+          fi
+          prerelease=""
+          case "$version" in *beta*|*alpha*) prerelease="--prerelease" ;; esac
+          gh release create "$version" --title "release $version" --notes "" --target "$GITHUB_SHA" $prerelease
 
   build-launcher:
     needs: create-release
     runs-on: ${{ matrix.os }}
 
     strategy:
+      # une plateforme en échec n'annule plus les autres
+      fail-fast: false
       matrix:
-        os: [macos-14, ubuntu-latest, windows-latest]
+        # macos-14 n'existe plus chez GitHub : macos-latest suit la version disponible
+        os: [macos-latest, ubuntu-latest, windows-latest]
 
     steps:
       - name: Check out Git repository
-        uses: actions/checkout@v1
+        uses: actions/checkout@v4
 
       - name: Set up Node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: 22.x
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: 3.x
 
