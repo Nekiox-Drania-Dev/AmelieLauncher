@@ -74,7 +74,7 @@ Exemple d'une deuxième instance à côté de `conquete-spatiale` :
     "date": "2026-12-20",
     "ordre": 1,
     "url": "https://zzzameliiie.drania.fr/space/instances/?instance=tracteur-race",
-    "loader": { "minecraft_version": "26.3", "loader_type": "fabric", "loader_version": "0.20.1" },
+    "loader": { "minecraft_version": "1.20.1", "loader_type": "fabric", "loader_version": "0.20.1" },
     "verify": true,
     "ignored": ["config", "logs", "crash-reports", "saves", "screenshots", "resourcepacks", "shaderpacks", "options.txt", "servers.dat"],
     "whitelist": [],
